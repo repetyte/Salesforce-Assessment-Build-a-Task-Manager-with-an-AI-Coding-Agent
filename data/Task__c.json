@@ -1,0 +1,59 @@
+{
+    "records": [
+        {
+            "attributes": { "type": "Task__c", "referenceId": "TaskRef1" },
+            "Name": "Send December invoice to Brightwater Supplies",
+            "Description__c": "Invoice 1042 covers the November order of shelving units.",
+            "Status__c": "Pending",
+            "Due_Date__c": "2026-12-10"
+        },
+        {
+            "attributes": { "type": "Task__c", "referenceId": "TaskRef2" },
+            "Name": "Renew office plant service",
+            "Description__c": "Call Greenleaf Plant Care about the yearly contract.",
+            "Status__c": "In Progress",
+            "Due_Date__c": "2026-12-01"
+        },
+        {
+            "attributes": { "type": "Task__c", "referenceId": "TaskRef3" },
+            "Name": "Reconcile October ledger",
+            "Description__c": "Compare each invoice total with the ledger and flag gaps.",
+            "Status__c": "In Progress",
+            "Due_Date__c": "2027-01-08"
+        },
+        {
+            "attributes": { "type": "Task__c", "referenceId": "TaskRef4" },
+            "Name": "Update onboarding checklist",
+            "Status__c": "Pending",
+            "Due_Date__c": "2027-01-12"
+        },
+        {
+            "attributes": { "type": "Task__c", "referenceId": "TaskRef5" },
+            "Name": "Plan team offsite agenda",
+            "Description__c": "Draft a two-day agenda for the Lakeside retreat.",
+            "Status__c": "Pending",
+            "Due_Date__c": "2027-01-20"
+        },
+        {
+            "attributes": { "type": "Task__c", "referenceId": "TaskRef6" },
+            "Name": "Archive 2025 project files",
+            "Description__c": "Move closed projects to the shared archive drive.",
+            "Status__c": "Completed",
+            "Due_Date__c": "2026-11-28"
+        },
+        {
+            "attributes": { "type": "Task__c", "referenceId": "TaskRef7" },
+            "Name": "Book quarterly safety training",
+            "Description__c": "Reserve room B for the fire safety course.",
+            "Status__c": "Completed",
+            "Due_Date__c": "2027-02-03"
+        },
+        {
+            "attributes": { "type": "Task__c", "referenceId": "TaskRef8" },
+            "Name": "Review vendor contract renewal",
+            "Description__c": "Check the auto-renew terms with Harbor Logistics.",
+            "Status__c": "Pending",
+            "Due_Date__c": "2027-02-15"
+        }
+    ]
+}

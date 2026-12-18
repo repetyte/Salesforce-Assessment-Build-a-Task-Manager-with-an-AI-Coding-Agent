@@ -1,0 +1,8 @@
+[
+    {
+        "sobject": "Task__c",
+        "saveRefs": false,
+        "resolveRefs": false,
+        "files": ["Task__c.json"]
+    }
+]
