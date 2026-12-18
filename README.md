@@ -102,9 +102,54 @@ Errors: `{"error": "message"}` with 400 (bad input), 403 (no access), 404 (not f
 
 ## AI prompt
 
-<!-- PLACEHOLDER: paste the exact build prompt sent to the AI coding agent here, then each follow-up prompt in order. -->
+```
+Build a Task Manager as a Salesforce DX project in this empty repo. After each step below: run its check, commit, then stop for my OK. Don't squash, amend or push.
 
-_To be filled in by Hendrixon._
+REQUIREMENTS (each must pass its check)
+R1 Create, edit and delete tasks from the UI. Check: list and count update without reload.
+R2 Fields: Title, Description, Status, Due Date. Check: all four in the form and the list.
+R3 Exactly three statuses: Pending, In Progress, Completed (label = API name). Check: tests prove other values are rejected via service and REST.
+R4 Search on title and description, case-insensitive, contains. Check: tests find records by a word from each field; "%" or "_" doesn't match everything.
+R5 Total task count. Check: equals SELECT COUNT() FROM Task__c for the running user; during a search show "Showing X of Y".
+R6 Responsive. Check: usable at 375 px wide, no horizontal scroll.
+R7 The LWC reads and writes only through TaskController. Check: no uiRecordApi, lightning-record-form or lightning-record-edit-form anywhere.
+R8 External REST API. Check: GET/POST/PATCH/DELETE on /services/apexrest/tasks return JSON with 200/201/204/400/404.
+
+DESIGN DECISIONS
+- Task__c: Name relabeled Title (Text, 80, required, not blank after trim); Description__c Text Area 255, optional; Status__c restricted picklist, default Pending; Due_Date__c Date, required, past dates allowed. Sharing model Public Read/Write.
+- TaskService (with sharing): all logic. Bulkified methods, no SOQL/DML in loops. SOQL WITH USER_MODE, DML as user, bind variables only, escape % and _ in search, LIMIT 200, order by Due_Date__c then CreatedDate.
+- TaskController (with sharing, @AuraEnabled): thin wrapper, no logic. Wrap errors in AuraHandledException with a readable message.
+- TaskRestResource (with sharing, @RestResource urlMapping '/tasks/*'): thin wrapper. JSON keys id, title, description, status, dueDate (YYYY-MM-DD). GET ?q= searches; GET /tasks/count. Errors: {"error": "..."}.
+- LWC taskManager: SLDS, 300 ms debounced search, create/edit modal, delete confirmation, toasts, spinner, empty state, "Overdue" badge (past due, not Completed). Data must refresh after writes. Dates must not shift by timezone.
+- Lightning app "Task Manager", one app page with taskManager (desktop and phone).
+- Permission set Task_Manager_User: Task__c CRUD, FLS on Description__c and Status__c only (required fields can't be listed), class, tab and app access.
+
+CONSTRAINTS
+- No hard-coded Ids, usernames or org URLs. No connected app, no secrets.
+- .gitignore: .sf/, .sfdx/, .env, *.key, auth files.
+- All data fictional.
+- If a requirement can't be met as written, tell me; don't work around it silently.
+
+ORDER OF WORK
+1. sf project generate, .gitignore. Commit.
+2. Task__c object, fields, tab. Deploy to my default org. Commit.
+3. TaskService + TaskServiceTest. Commit.
+4. TaskController. Commit.
+5. LWC taskManager, app, app page. Deploy. Commit.
+6. TaskRestResource + TaskRestResourceTest. Commit.
+7. Permission set. Deploy, assign to me. Commit.
+8. data/ seed plan: 8 fictional tasks (mixed statuses, 2 overdue, 2 sharing a search word, 1 without description), loaded with sf data import tree. Commit.
+9. README. Commit.
+
+TESTS
+Real assertions per requirement, no coverage padding: create/update/delete, invalid status rejected, blank title rejected, search by title and description, wildcard escaping, count, bulk insert of 200, REST status codes, and (step 7) a System.runAs user without the permission set is denied. Run sf apex run test --code-coverage; show results.
+
+COMMITS
+One per step: "step N: what and why".
+
+README
+Sections: How to run (exact commands for a clean machine: install sf CLI, log in to a Developer Edition org, deploy, assign permission set, import data, open app), Stack, AI prompt (leave a placeholder; I will paste this prompt myself), Decisions and assumptions, What I tested, Known issues (200-row limit, no owners/assignees, mobile app untested, last write wins). Claim nothing you didn't run.
+```
 
 ## Decisions and assumptions
 
@@ -201,11 +246,15 @@ tasks, 1 without a description, and 4 Pending, 2 In Progress and 2 Completed.
 
 **My browser check of the LWC (R6 and the UI)**
 
-<!-- TODO (Hendrixon): record what you checked in the browser and what you saw: create/edit/delete with the list and
-count updating, search "invoice" showing "Showing 2 of 8", the Overdue badge, toasts, the modal, the delete
-confirmation, and the layout at 375 px with no horizontal scroll. -->
+I checked the Task Manager app by hand in the browser on 2026-12-18 and found no problems:
 
-_To be filled in by Hendrixon after the browser check._
+- the count label and the list, with title, status, due date and description on each tile
+- create: an empty title is blocked, and a saved task appears with a success toast and the count goes up, without a page reload
+- edit: status and due date change on the tile, and the due date is the exact day I picked (no time zone shift)
+- delete: Cancel keeps the task, and confirming removes it and lowers the count, without a page reload
+- search: "invoice" shows 2 tasks with "Showing 2 of 9", the search is case-insensitive, `%` matches nothing, and clearing the box brings the full list back
+- the Overdue badge is on past-due tasks that are not Completed, and not on the Completed one
+- at 375 px wide (browser device toolbar) there is no horizontal scroll, the tiles stack in one column, and the New Task window and the delete dialog fit
 
 LWC Jest tests and ESLint were not run.
 
