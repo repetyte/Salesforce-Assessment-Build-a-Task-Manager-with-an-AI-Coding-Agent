@@ -1,0 +1,77 @@
+:host {
+    display: block;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem 1rem;
+}
+
+.search {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.count {
+    white-space: nowrap;
+    padding-bottom: 0.4rem;
+}
+
+.list-area {
+    position: relative;
+    min-height: 5rem;
+}
+
+.task-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.task-tile {
+    height: 100%;
+    background: var(--slds-g-color-neutral-base-100, #fff);
+}
+
+.tile-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.task-title,
+.task-description {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.task-description {
+    white-space: pre-line;
+}
+
+.tile-actions {
+    flex-shrink: 0;
+}
+
+.tile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+.modal-body {
+    position: relative;
+}
+
+/* On narrow screens let the modal use the full width. */
+@media (max-width: 30em) {
+    .slds-modal__container {
+        width: 100%;
+        min-width: 0;
+        padding: 0;
+    }
+}
