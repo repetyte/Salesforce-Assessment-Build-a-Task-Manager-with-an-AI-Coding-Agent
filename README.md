@@ -47,13 +47,15 @@ These steps start from a clean machine. They use a free Developer Edition org.
    sf apex run test --test-level RunLocalTests --code-coverage --result-format human --wait 10
    ```
 
-5. Open the app (App Launcher > **Task Manager**), or go straight to the page:
+5. Open the org, then pick the app from the App Launcher (grid icon, top left) > **Task Manager**:
 
    ```
-   sf org open --path lightning/n/Task_Manager
+   sf org open
    ```
 
-   I have not run this step myself yet (see "What I tested").
+   Don't open the page directly with `sf org open --path lightning/n/Task_Manager`. Salesforce shows the page
+   inside whichever app you used last and adds it to that app's navigation bar as a temporary tab. The
+   Task Manager tab belongs only to the Task Manager app.
 
 6. Try the REST API with the CLI's authenticated request command (no connected app or token handling needed):
 
