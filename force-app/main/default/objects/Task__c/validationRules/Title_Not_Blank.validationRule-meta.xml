@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Title_Not_Blank</fullName>
+    <active>true</active>
+    <description>Title cannot be empty or only whitespace.</description>
+    <errorConditionFormula>LEN(TRIM(Name)) = 0</errorConditionFormula>
+    <errorDisplayField>Name</errorDisplayField>
+    <errorMessage>Title is required.</errorMessage>
+</ValidationRule>

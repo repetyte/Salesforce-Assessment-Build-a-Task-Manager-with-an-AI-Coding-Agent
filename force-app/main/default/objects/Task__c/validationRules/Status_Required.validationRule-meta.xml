@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Status_Required</fullName>
+    <active>true</active>
+    <description>Status must be set. Enforced by rule (not field-required) so the permission set can grant FLS on Status__c.</description>
+    <errorConditionFormula>ISBLANK(TEXT(Status__c))</errorConditionFormula>
+    <errorDisplayField>Status__c</errorDisplayField>
+    <errorMessage>Status is required.</errorMessage>
+</ValidationRule>
