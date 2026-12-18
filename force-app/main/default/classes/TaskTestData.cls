@@ -7,10 +7,13 @@
 public class TaskTestData {
     public static final String TASK_USER_EMAIL = 'task.tester@example.invalid';
 
+    public static final String NO_ACCESS_USER_EMAIL = 'no.access.tester@example.invalid';
+    public static final String PERMISSION_SET_NAME = 'Task_Manager_User';
+
     /**
-     * Creates a user on the Minimum Access profile. With grantAccess = true the user
-     * also gets a test-only permission set with Task__c CRUD and FLS on Description__c
-     * and Status__c (Name and Due_Date__c are required, so always accessible).
+     * Creates a user on the Minimum Access profile (no Task__c access of its own).
+     * With grantAccess = true the user is assigned the real Task_Manager_User
+     * permission set, so every test also proves that permission set is sufficient.
      */
     public static User createUser(String email, Boolean grantAccess) {
         Profile minimum = [SELECT Id FROM Profile WHERE Name = 'Minimum Access - Salesforce' LIMIT 1];
@@ -31,7 +34,7 @@ public class TaskTestData {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             insert u;
             if (grantAccess) {
-                PermissionSet ps = createAccessPermissionSet();
+                PermissionSet ps = [SELECT Id FROM PermissionSet WHERE Name = :PERMISSION_SET_NAME LIMIT 1];
                 insert new PermissionSetAssignment(AssigneeId = u.Id, PermissionSetId = ps.Id);
             }
         }
@@ -39,37 +42,15 @@ public class TaskTestData {
     }
 
     public static User getTaskUser() {
-        return [SELECT Id FROM User WHERE Email = :TASK_USER_EMAIL ORDER BY CreatedDate DESC LIMIT 1];
+        return getUserByEmail(TASK_USER_EMAIL);
     }
 
-    private static PermissionSet createAccessPermissionSet() {
-        PermissionSet ps = new PermissionSet(Name = 'Task_Test_Access', Label = 'Task Test Access');
-        insert ps;
-        insert new ObjectPermissions(
-            ParentId = ps.Id,
-            SobjectType = 'Task__c',
-            PermissionsRead = true,
-            PermissionsCreate = true,
-            PermissionsEdit = true,
-            PermissionsDelete = true
-        );
-        insert new List<FieldPermissions>{
-            new FieldPermissions(
-                ParentId = ps.Id,
-                SobjectType = 'Task__c',
-                Field = 'Task__c.Description__c',
-                PermissionsRead = true,
-                PermissionsEdit = true
-            ),
-            new FieldPermissions(
-                ParentId = ps.Id,
-                SobjectType = 'Task__c',
-                Field = 'Task__c.Status__c',
-                PermissionsRead = true,
-                PermissionsEdit = true
-            )
-        };
-        return ps;
+    public static User getNoAccessUser() {
+        return getUserByEmail(NO_ACCESS_USER_EMAIL);
+    }
+
+    private static User getUserByEmail(String email) {
+        return [SELECT Id FROM User WHERE Email = :email ORDER BY CreatedDate DESC LIMIT 1];
     }
 
     /** Three fictional tasks with distinct words for search tests. */

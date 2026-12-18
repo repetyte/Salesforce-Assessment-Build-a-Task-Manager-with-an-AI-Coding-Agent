@@ -68,6 +68,9 @@ public with sharing class TaskService {
             ];
         } catch (QueryException e) {
             throw new AccessException('You do not have permission to read tasks.', e);
+        } catch (SecurityException e) {
+            // COUNT() in user mode throws SecurityException instead of QueryException
+            throw new AccessException('You do not have permission to read tasks.', e);
         }
     }
 
@@ -76,6 +79,9 @@ public with sharing class TaskService {
         try {
             return [SELECT COUNT() FROM Task__c WITH USER_MODE];
         } catch (QueryException e) {
+            throw new AccessException('You do not have permission to read tasks.', e);
+        } catch (SecurityException e) {
+            // COUNT() in user mode throws SecurityException instead of QueryException
             throw new AccessException('You do not have permission to read tasks.', e);
         }
     }
@@ -255,6 +261,9 @@ public with sharing class TaskService {
                 ORDER BY Due_Date__c ASC, CreatedDate ASC
             ];
         } catch (QueryException e) {
+            throw new AccessException('You do not have permission to read tasks.', e);
+        } catch (SecurityException e) {
+            // COUNT() in user mode throws SecurityException instead of QueryException
             throw new AccessException('You do not have permission to read tasks.', e);
         }
     }
