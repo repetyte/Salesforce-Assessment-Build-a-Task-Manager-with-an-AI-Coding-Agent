@@ -67,7 +67,10 @@ These steps start from a clean machine. They use a free Developer Edition org.
    sf api request rest services/apexrest/tasks/<id> -X DELETE
    ```
 
-   On Git Bash for Windows, run `export MSYS_NO_PATHCONV=1` first, or Git Bash rewrites paths that start with `/`.
+   These REST commands were run in Git Bash on Windows, with `export MSYS_NO_PATHCONV=1` set first (otherwise Git Bash
+   rewrites paths that start with `/`). Pass the JSON body inline with `-b`: when I passed a file path, the CLI sent
+   the path text itself and the API answered 400 "not valid JSON". The commands were not tried in PowerShell, which
+   handles quotes inside arguments differently.
 
 ### REST API
 
@@ -85,11 +88,17 @@ Errors: `{"error": "message"}` with 400 (bad input), 403 (no access), 404 (not f
 
 ## Stack
 
-- Salesforce Platform, Developer Edition org, API version 68.0
-- Apex: service layer, `@AuraEnabled` controller, `@RestResource`, Apex tests
-- Lightning Web Components with Salesforce Lightning Design System (SLDS) styling
-- Salesforce CLI 2.162.7 (`sf`) for deploy, tests, data import and REST calls
-- Claude Code as the AI coding agent; VS Code; Git and GitHub
+| Tool | Why |
+| --- | --- |
+| Salesforce Platform, free Developer Edition org (API 68.0) | The brief asks for a Salesforce build. A Developer Edition org is free and gives a real database, sharing, permissions and Apex REST without extra infrastructure. |
+| Custom object `Task__c` | Persistent storage with field types, a restricted picklist and validation rules enforced by the database, not only by code. |
+| Apex service layer (`TaskService`) | One place for every rule, so the LWC and the REST API cannot behave differently. Apex can enforce user-mode CRUD, FLS and sharing. |
+| `@AuraEnabled` controller (`TaskController`) | The standard way for an LWC to call Apex imperatively, which keeps every UI read and write on the backend API (R7). |
+| Apex REST (`@RestResource`) | Gives external clients an HTTP/JSON API on the same service, with no middleware and no connected app to maintain. |
+| Lightning Web Components with SLDS | Native Salesforce UI framework. SLDS classes and base components give a consistent, responsive layout without a CSS framework. |
+| Permission set `Task_Manager_User` | Grants access without editing profiles, so it can be assigned and removed per user. |
+| Salesforce CLI (`sf`) 2.162.7 | Deploys source, runs tests with coverage, imports seed data and calls the REST API with the logged-in session, so no tokens are handled by hand. It was installed with npm during step 1. |
+| Claude Code, VS Code, Git and GitHub | Claude Code was the AI coding agent required by the assessment. Git records one commit per build step. |
 
 ## AI prompt
 
@@ -99,7 +108,7 @@ _To be filled in by Hendrixon._
 
 ## Decisions and assumptions
 
-- **Object label "Task Item".** The API name is `Task__c` as required. I gave it the label "Task Item"
+- **Object label "Task Item".** The API name is `Task__c` as required. The label is "Task Item"
   so it is not confused with Salesforce's standard Task (activities) object in the App Launcher and search.
 - **All logic in `TaskService`.** The controller and the REST resource only translate inputs and errors.
   That is why the same rules apply in the UI and the API.
@@ -133,7 +142,8 @@ _To be filled in by Hendrixon._
 
 ## What I tested
 
-All results below come from commands I ran against my Developer Edition org on 2026-12-18.
+Claude Code ran these commands in my terminal against my Developer Edition org on 2026-12-18, and I reviewed the
+output. Results are copied from that output.
 
 **Apex tests: 52 of 52 pass** (`sf apex run test --test-level RunLocalTests --code-coverage`).
 
@@ -144,10 +154,11 @@ All results below come from commands I ran against my Developer Edition org on 2
 | `TaskRestResource` | 98% |
 
 The uncovered lines in `TaskService` are error-handling branches the tests do not trigger, mostly the
-translation of database errors that the service's own checks already prevent. The "org-wide coverage" figure the CLI prints also counts other classes that
-already existed in my org, so it is lower.
+translation of database errors that the service's own checks already prevent. The "org-wide coverage" the CLI
+prints (50%) is lower because it also counts other Apex classes that already existed in my org, which this
+project did not write or test.
 
-The tests run as a Minimum Access user who has the real `Task_Manager_User` permission set, so they prove
+The tests run as a Minimum Access user who has the real `Task_Manager_User` permission set, so they also prove
 the permission set is enough. By requirement:
 
 | Requirement | Tests |
@@ -164,25 +175,52 @@ the permission set is enough. By requirement:
 
 **Live REST check** with `sf api request rest` against the deployed API: count returned 200, POST returned 201,
 POST with status `Done` and POST with a blank title returned 400, PATCH and GET returned 200, `?q=%` returned `[]`,
-DELETE returned 204, and a repeat DELETE and GET on that id returned 404.
+DELETE returned 204, and a repeat DELETE and GET on that id returned 404. The test task was deleted afterwards.
 
-**Seed data** after `sf data import tree`: REST count is 8, `?q=invoice` returns 2 tasks, SOQL shows 2 overdue
-tasks and 1 without a description.
+**Seed data** after `sf data import tree`: REST count was 8, `?q=invoice` returned 2 tasks, SOQL showed 2 overdue
+tasks, 1 without a description, and 4 Pending, 2 In Progress and 2 Completed.
 
-**A problem the tests caught.** The first run of `TaskSecurityTest` failed: `SELECT COUNT() ... WITH USER_MODE`
-throws `System.SecurityException` instead of `QueryException` when the user has no access, so the count leaked a
-raw exception. `TaskService` now catches both on every query, and the test passes.
+**Deploy and repo checks.** `sf project deploy start --source-dir force-app` succeeded with 20 components.
+`git grep` for org Ids, tokens, auth URLs, the org domain and my username found nothing, and no ignored file
+(`.sf/`, `.sfdx/`, `.env`, `*.key`, auth files) is tracked. `git check-ignore` confirmed each ignore rule.
 
-**Not yet tested by me:** the LWC in a browser, including the 375 px width check (R6), the toasts, the modal and
-the delete confirmation. LWC Jest tests and ESLint were not run.
+**What went wrong and how it was fixed**
+
+- **Step 5, first deploy failed.** `isNavAutomaticRefresh` in the app file and `mobileReady` in the page tab are not
+  valid in API 68.0. They were removed and the redeploy succeeded.
+- **Step 7, first test run failed.** The new `TaskSecurityTest` showed that `SELECT COUNT() ... WITH USER_MODE`
+  throws `System.SecurityException`, not `QueryException`, when the user has no access, so `countTasks` leaked a
+  raw exception. `TaskService` now catches both on every query.
+- **Step 7, second test run failed.** This time the test itself was wrong: it queried `Task__c` while running as the
+  no-access user. The test now reads the Id as the admin before `System.runAs`. Third run: 52 of 52 pass.
+- **Steps 3 to 6 used a test-only permission set.** The real permission set only arrives in step 7, and before that
+  the admin had no field access to Status and Description. Step 7 switched every test to the real permission set.
+- **Task Manager showed up as a tab in another app.** Opening the page with `sf org open --path lightning/n/Task_Manager`
+  put it in the nav bar of the app used last (Sales Assistance System) as a temporary tab. Retrieving both apps'
+  metadata showed that app never listed the tab. Step 5 of "How to run" now opens the app from the App Launcher.
+
+**My browser check of the LWC (R6 and the UI)**
+
+<!-- TODO (Hendrixon): record what you checked in the browser and what you saw: create/edit/delete with the list and
+count updating, search "invoice" showing "Showing 2 of 8", the Overdue badge, toasts, the modal, the delete
+confirmation, and the layout at 375 px with no horizontal scroll. -->
+
+_To be filled in by Hendrixon after the browser check._
+
+LWC Jest tests and ESLint were not run.
 
 ## Known issues
 
 - **200-row limit.** The list shows at most 200 tasks (ordered by due date). The count is not capped, and the
   UI shows "Showing 200 of N". There is no paging.
 - **No owners or assignees.** Every user with the permission set sees and edits every task.
-- **Salesforce mobile app untested.** The app and page are enabled for phone, but I have not tried them in the
+- **Salesforce mobile app untested.** The app and page are enabled for phone, but they have not been tried in the
   Salesforce mobile app.
 - **Last write wins.** If two people edit the same task at the same time, the later save overwrites the earlier one.
-- Running the data import twice creates duplicate tasks (the seed file has no external Id).
-- The LWC has no automated Jest tests.
+- **Seed import is not repeatable.** Running `sf data import tree` twice creates duplicate tasks (no external Id).
+- **Seed dates are fixed.** Two tasks are overdue as of 2026-12-18; more become overdue as time passes.
+- **Tests depend on a profile name.** The test user is created on the "Minimum Access - Salesforce" profile, looked
+  up by name. An org without that profile, or with a translated name, would fail the tests.
+- **No LWC unit tests.** There are no Jest tests, and ESLint has not been run on the component.
+- **Opening the page by URL adds a temporary tab** to whichever app was open last. Use the App Launcher instead.
+- **REST examples were tried only in Git Bash.** They have not been checked in PowerShell or cmd.
